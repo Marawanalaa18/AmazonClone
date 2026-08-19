@@ -1,0 +1,318 @@
+﻿@model ProductListViewModel
+
+@{
+    ViewData["Title"] = "Products";
+}
+
+<div class="container-fluid py-4">
+    <div class="row">
+        <!-- Sidebar with Filters -->
+        <div class="col-lg-3 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Search & Filter</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Search Form -->
+                    <form method="get" class="mb-4">
+                        <div class="input-group">
+                            <input type="text" name="searchTerm" class="form-control" placeholder="Search products..." value="@Model.SearchTerm" />
+                            <button class="btn btn-primary" type="submit">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Category Filter -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">Categories</h6>
+                        <form method="get" class="filters-form">
+                            <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                            <input type="hidden" name="sortDescending" value="@Model.SortDescending" />
+                            
+                            @foreach (var category in Model.Categories)
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="categoryId"
+                                           id="cat_@category.Id" value="@category.Id"
+                                           @(Model.SelectedCategoryId == category.Id ? "checked" : "")
+                                           onchange="this.form.submit()" />
+                                    <label class="form-check-label" for="cat_@category.Id">
+                                        @category.Name
+                                        <span class="badge bg-secondary">@category.ProductCount</span>
+                                    </label>
+                                </div>
+                            }
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="categoryId"
+                                       id="cat_all" value=""
+                                       @(Model.SelectedCategoryId == null ? "checked" : "")
+                                       onchange="this.form.submit()" />
+                                <label class="form-check-label" for="cat_all">
+                                    All Categories
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Brand Filter -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">Brands</h6>
+                        <form method="get" class="filters-form">
+                            <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+                            <input type="hidden" name="sortBy" value="@Model.SortBy" />
+                            <input type="hidden" name="sortDescending" value="@Model.SortDescending" />
+                            
+                            @foreach (var brand in Model.Brands.Take(10))
+                            {
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="brandId"
+                                           id="brand_@brand.Id" value="@brand.Id"
+                                           @(Model.SelectedBrandId == brand.Id ? "checked" : "")
+                                           onchange="this.form.submit()" />
+                                    <label class="form-check-label" for="brand_@brand.Id">
+                                        @brand.Name
+                                        <span class="badge bg-secondary">@brand.ProductCount</span>
+                                    </label>
+                                </div>
+                            }
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="brandId"
+                                       id="brand_all" value=""
+                                       @(Model.SelectedBrandId == null ? "checked" : "")
+                                       onchange="this.form.submit()" />
+                                <label class="form-check-label" for="brand_all">
+                                    All Brands
+                                </label>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Price Filter -->
+                    <div class="mb-4">
+                        <h6 class="mb-3">Price Range</h6>
+                        <form method="get">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <input type="number" name="minPrice" class="form-control form-control-sm"
+                                           placeholder="Min" value="@Model.MinPrice" />
+                                </div>
+                                <div class="col-6">
+                                    <input type="number" name="maxPrice" class="form-control form-control-sm"
+                                           placeholder="Max" value="@Model.MaxPrice" />
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-sm btn-outline-primary w-100 mt-2">
+                                Filter by Price
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-lg-9">
+            <!-- Sorting Options -->
+            <div class="card mb-4">
+                <div class="card-body d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="text-muted">
+                            Showing <strong>@((Model.CurrentPage - 1) * Model.PageSize + 1)</strong>
+                            to <strong>@Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalItems)</strong>
+                            of <strong>@Model.TotalItems</strong> products
+                        </span>
+                    </div>
+                    <form method="get" class="d-flex gap-2">
+                        <input type="hidden" name="categoryId" value="@Model.SelectedCategoryId" />
+                        <input type="hidden" name="brandId" value="@Model.SelectedBrandId" />
+                        <input type="hidden" name="searchTerm" value="@Model.SearchTerm" />
+                        
+                        <select name="sortBy" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+                            <option value="name" selected="@(Model.SortBy == "name")">Sort: Name</option>
+                            <option value="price" selected="@(Model.SortBy == "price")">Sort: Price</option>
+                            <option value="rating" selected="@(Model.SortBy == "rating")">Sort: Rating</option>
+                            <option value="newest" selected="@(Model.SortBy == "newest")">Sort: Newest</option>
+                        </select>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" name="sortDescending" id="sortDesc"
+                                   value="true" @(Model.SortDescending ? "checked" : "")
+                                   onchange="this.form.submit()" />
+                            <label class="form-check-label" for="sortDesc">
+                                Descending
+                            </label>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Products Grid -->
+            @if (Model.Products.Any())
+            {
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mb-4">
+                    @foreach (var product in Model.Products)
+                    {
+                        <div class="col">
+                            <div class="card h-100 product-card">
+                                <!-- Product Image -->
+                                <div class="product-image-container position-relative overflow-hidden" style="height: 250px; background-color: #f8f9fa;">
+                                    @if (!string.IsNullOrEmpty(product.ImageUrl))
+                                    {
+                                        <img src="@product.ImageUrl" class="card-img-top" alt="@product.Name"
+                                             style="object-fit: cover; height: 100%;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="d-flex align-items-center justify-content-center h-100">
+                                            <i class="bi bi-image" style="font-size: 3rem; color: #ddd;"></i>
+                                        </div>
+                                    }
+                                    
+                                    <!-- Discount Badge -->
+                                    @if (product.DiscountPercentage.HasValue && product.DiscountPercentage > 0)
+                                    {
+                                        <span class="badge bg-danger position-absolute top-0 start-0 m-2">
+                                            -@Math.Round(product.DiscountPercentage.Value)%
+                                        </span>
+                                    }
+                                </div>
+
+                                <div class="card-body">
+                                    <!-- Product Name -->
+                                    <h6 class="card-title" style="overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
+                                        <a href="@Url.Action("Details", "Products", new { id = product.Id })" class="text-decoration-none text-dark">
+                                            @product.Name
+                                        </a>
+                                    </h6>
+
+                                    <!-- Brand -->
+                                    <small class="text-muted d-block mb-2">
+                                        <a href="@Url.Action("Index", "Products", new { brandId = product.BrandId })" class="text-decoration-none">
+                                            @product.BrandName
+                                        </a>
+                                    </small>
+
+                                    <!-- Rating -->
+                                    @if (product.AverageRating.HasValue)
+                                    {
+                                        <div class="mb-2">
+                                            <span class="text-warning">
+                                                @for (int i = 0; i < (int)Math.Round(product.AverageRating.Value); i++)
+                                                {
+                                                    <i class="bi bi-star-fill"></i>
+                                                }
+                                                @for (int i = (int)Math.Round(product.AverageRating.Value); i < 5; i++)
+                                                {
+                                                    <i class="bi bi-star"></i>
+                                                }
+                                            </span>
+                                            <small class="text-muted">(@product.ReviewCount reviews)</small>
+                                        </div>
+                                    }
+
+                                    <!-- Price -->
+                                    <div class="mb-3">
+                                        <span class="h6 text-danger">$@Math.Round(product.EffectivePrice, 2)</span>
+                                        @if (product.DiscountPrice.HasValue)
+                                        {
+                                            <span class="small text-muted text-decoration-line-through">$@Math.Round(product.Price, 2)</span>
+                                        }
+                                    </div>
+
+                                    <!-- Stock Status -->
+                                    <small class="text-muted">
+                                        @if (product.StockQuantity > 0)
+                                        {
+                                            <span class="text-success">✓ In Stock</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-danger">Out of Stock</span>
+                                        }
+                                    </small>
+                                </div>
+
+                                <div class="card-footer bg-white border-top">
+                                    <div class="d-grid gap-2">
+                                        <a href="@Url.Action("Details", "Products", new { id = product.Id })"
+                                           class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i> View Details
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Page navigation">
+                        <ul class="pagination justify-content-center">
+                            <!-- Previous Button -->
+                            <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", "Products", new { 
+                                    categoryId = Model.SelectedCategoryId,
+                                    brandId = Model.SelectedBrandId,
+                                    minPrice = Model.MinPrice,
+                                    maxPrice = Model.MaxPrice,
+                                    sortBy = Model.SortBy,
+                                    sortDescending = Model.SortDescending,
+                                    searchTerm = Model.SearchTerm,
+                                    page = Model.CurrentPage - 1
+                                })">Previous</a>
+                            </li>
+
+                            <!-- Page Numbers -->
+                            @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.TotalPages, Model.CurrentPage + 2); i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                    <a class="page-link" href="@Url.Action("Index", "Products", new { 
+                                        categoryId = Model.SelectedCategoryId,
+                                        brandId = Model.SelectedBrandId,
+                                        minPrice = Model.MinPrice,
+                                        maxPrice = Model.MaxPrice,
+                                        sortBy = Model.SortBy,
+                                        sortDescending = Model.SortDescending,
+                                        searchTerm = Model.SearchTerm,
+                                        page = i
+                                    })">@i</a>
+                                </li>
+                            }
+
+                            <!-- Next Button -->
+                            <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                <a class="page-link" href="@Url.Action("Index", "Products", new { 
+                                    categoryId = Model.SelectedCategoryId,
+                                    brandId = Model.SelectedBrandId,
+                                    minPrice = Model.MinPrice,
+                                    maxPrice = Model.MaxPrice,
+                                    sortBy = Model.SortBy,
+                                    sortDescending = Model.SortDescending,
+                                    searchTerm = Model.SearchTerm,
+                                    page = Model.CurrentPage + 1
+                                })">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            }
+            else
+            {
+                <!-- No Products Found -->
+                <div class="alert alert-info text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 2rem;"></i>
+                    <p class="mt-3 mb-0">No products found matching your criteria. Please try different filters.</p>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Add any product listing scripts here
+    </script>
+}

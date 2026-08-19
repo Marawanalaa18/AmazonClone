@@ -1,0 +1,330 @@
+﻿@model ProductDetailsViewModel
+
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<div class="container py-4">
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+            <li class="breadcrumb-item"><a href="@Url.Action("Index", "Products")">Products</a></li>
+            @if (Model.Category != null)
+            {
+                <li class="breadcrumb-item">
+                    <a href="@Url.Action("Index", "Products", new { categoryId = Model.Category.Id })">
+                        @Model.Category.Name
+                    </a>
+                </li>
+            }
+            <li class="breadcrumb-item active" aria-current="page">@Model.Name</li>
+        </ol>
+    </nav>
+
+    <div class="row">
+        <!-- Product Images -->
+        <div class="col-lg-5 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <!-- Main Image -->
+                    <div class="mb-3" style="height: 400px; background-color: #f8f9fa; border-radius: 8px; overflow: hidden;">
+                        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                        {
+                            <img src="@Model.ImageUrl" alt="@Model.Name" class="w-100 h-100" style="object-fit: contain;" />
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center justify-content-center h-100">
+                                <i class="bi bi-image" style="font-size: 4rem; color: #ddd;"></i>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Additional Images (if any) -->
+                    @if (!string.IsNullOrEmpty(Model.AdditionalImages))
+                    {
+                        <div class="row g-2">
+                            @foreach (var imageUrl in Model.AdditionalImages.Split(",").Take(3))
+                            {
+                                <div class="col-4">
+                                    <img src="@imageUrl.Trim()" alt="Product" class="img-thumbnail w-100" style="cursor: pointer;" />
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Product Information -->
+        <div class="col-lg-7">
+            <!-- Discount Badge -->
+            @if (Model.DiscountPercentage.HasValue && Model.DiscountPercentage > 0)
+            {
+                <div class="mb-2">
+                    <span class="badge bg-danger" style="font-size: 0.9rem;">
+                        Save @Math.Round(Model.DiscountPercentage.Value)%
+                    </span>
+                </div>
+            }
+
+            <!-- Product Name -->
+            <h1 class="mb-3">@Model.Name</h1>
+
+            <!-- Brand -->
+            @if (Model.Brand != null)
+            {
+                <div class="mb-3">
+                    <small class="text-muted">Brand:</small>
+                    <a href="@Url.Action("Index", "Products", new { brandId = Model.Brand.Id })"
+                       class="text-decoration-none">
+                        @Model.Brand.Name
+                    </a>
+                </div>
+            }
+
+            <!-- Category -->
+            @if (Model.Category != null)
+            {
+                <div class="mb-3">
+                    <small class="text-muted">Category:</small>
+                    <a href="@Url.Action("Index", "Products", new { categoryId = Model.Category.Id })"
+                       class="text-decoration-none">
+                        @Model.Category.Name
+                    </a>
+                </div>
+            }
+
+            <!-- Rating & Reviews -->
+            <div class="mb-4 pb-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    @if (Model.AverageRating.HasValue)
+                    {
+                        <div>
+                            <div class="text-warning mb-1">
+                                @for (int i = 0; i < (int)Math.Round(Model.AverageRating.Value); i++)
+                                {
+                                    <i class="bi bi-star-fill"></i>
+                                }
+                                @for (int i = (int)Math.Round(Model.AverageRating.Value); i < 5; i++)
+                                {
+                                    <i class="bi bi-star"></i>
+                                }
+                            </div>
+                            <small class="text-muted">@Model.AverageRating.Value.ToString("F1") out of 5 stars</small>
+                        </div>
+                        <div>
+                            <a href="#reviews" class="text-decoration-none">
+                                @Model.ReviewCount reviews
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <small class="text-muted">No ratings yet</small>
+                    }
+                </div>
+            </div>
+
+            <!-- Price Section -->
+            <div class="card bg-light mb-4">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-auto">
+                            <h2 class="text-danger mb-0">$@Math.Round(Model.EffectivePrice, 2)</h2>
+                            @if (Model.DiscountPrice.HasValue)
+                            {
+                                <small class="text-muted text-decoration-line-through">$@Math.Round(Model.Price, 2)</small>
+                            }
+                        </div>
+                        <div class="col">
+                            @if (Model.StockQuantity > 0)
+                            {
+                                <span class="badge bg-success" style="font-size: 0.9rem;">
+                                    ✓ In Stock (@Model.StockQuantity available)
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger" style="font-size: 0.9rem;">
+                                    Out of Stock
+                                </span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SKU -->
+            <div class="mb-4">
+                <small class="text-muted">SKU:</small> <code>@Model.SKU</code>
+            </div>
+
+            <!-- Add to Cart & Wishlist -->
+            <div class="row g-2 mb-4">
+                <div class="col-md-8">
+                    <form method="post" action="@Url.Action("AddToCart", "Cart")">
+                        <div class="input-group">
+                            <input type="hidden" name="productId" value="@Model.Id" />
+                            <input type="number" name="quantity" class="form-control" value="1" min="1" max="@Model.StockQuantity" />
+                            <button type="submit" class="btn btn-primary" @(Model.StockQuantity == 0 ? "disabled" : "")>
+                                <i class="bi bi-cart-plus"></i> Add to Cart
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="col-md-4">
+                    <form method="post" action="@Url.Action("AddToWishlist", "Wishlist")" class="w-100">
+                        <input type="hidden" name="productId" value="@Model.Id" />
+                        <button type="submit" class="btn btn-outline-danger w-100">
+                            <i class="bi bi-heart"></i> Wishlist
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Product Description -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0">Description</h5>
+                </div>
+                <div class="card-body">
+                    <p>@Model.Description</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Products -->
+    @if (Model.RelatedProducts.Any())
+    {
+        <div class="row mt-5">
+            <div class="col-12">
+                <h3 class="mb-4">Related Products</h3>
+                <div class="row row-cols-1 row-cols-md-2 row-cols-lg-4 g-4">
+                    @foreach (var related in Model.RelatedProducts)
+                    {
+                        <div class="col">
+                            <div class="card h-100">
+                                <div class="product-image-container" style="height: 200px; background-color: #f8f9fa; overflow: hidden;">
+                                    @if (!string.IsNullOrEmpty(related.ImageUrl))
+                                    {
+                                        <img src="@related.ImageUrl" class="w-100 h-100" alt="@related.Name" style="object-fit: cover;" />
+                                    }
+                                </div>
+                                <div class="card-body">
+                                    <h6 class="card-title">
+                                        <a href="@Url.Action("Details", "Products", new { id = related.Id })" class="text-decoration-none text-dark">
+                                            @related.Name
+                                        </a>
+                                    </h6>
+                                    @if (related.AverageRating.HasValue)
+                                    {
+                                        <small class="text-warning">
+                                            @for (int i = 0; i < (int)Math.Round(related.AverageRating.Value); i++)
+                                            {
+                                                <i class="bi bi-star-fill"></i>
+                                            }
+                                        </small>
+                                    }
+                                    <p class="card-text text-danger">$@Math.Round(related.EffectivePrice, 2)</p>
+                                </div>
+                                <div class="card-footer bg-white">
+                                    <a href="@Url.Action("Details", "Products", new { id = related.Id })"
+                                       class="btn btn-sm btn-outline-primary w-100">
+                                        View
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+
+    <!-- Reviews Section -->
+    @if (Model.Reviews.Any())
+    {
+        <div class="row mt-5" id="reviews">
+            <div class="col-12">
+                <h3 class="mb-4">Customer Reviews</h3>
+                <div class="row g-4">
+                    <div class="col-md-8">
+                        @foreach (var review in Model.Reviews.OrderByDescending(r => r.CreatedAt))
+                        {
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <h6 class="mb-1">@review.Title</h6>
+                                            <small class="text-muted">by @review.UserName</small>
+                                            @if (review.IsVerified)
+                                            {
+                                                <span class="badge bg-success ms-2">Verified Purchase</span>
+                                            }
+                                        </div>
+                                        <small class="text-muted">@review.CreatedAt.ToString("MMM dd, yyyy")</small>
+                                    </div>
+
+                                    <div class="mb-2 text-warning">
+                                        @for (int i = 0; i < review.Rating; i++)
+                                        {
+                                            <i class="bi bi-star-fill"></i>
+                                        }
+                                        @for (int i = review.Rating; i < 5; i++)
+                                        {
+                                            <i class="bi bi-star"></i>
+                                        }
+                                    </div>
+
+                                    <p class="mb-3">@review.Content</p>
+
+                                    <div class="d-flex gap-3">
+                                        <button class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-hand-thumbs-up"></i> Helpful (@review.HelpfulCount)
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary">
+                                            <i class="bi bi-hand-thumbs-down"></i> (@review.UnhelpfulCount)
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title mb-3">Rating Distribution</h6>
+                                @for (int stars = 5; stars >= 1; stars--)
+                                {
+                                    var count = Model.Reviews.Count(r => r.Rating == stars);
+                                    var percentage = Model.Reviews.Count > 0 ? (count * 100) / Model.Reviews.Count : 0;
+                                    <div class="d-flex align-items-center mb-2">
+                                        <span class="text-warning me-2">
+                                            @for (int i = 0; i < stars; i++)
+                                            {
+                                                <i class="bi bi-star-fill"></i>
+                                            }
+                                        </span>
+                                        <div class="progress flex-grow-1" style="height: 5px;">
+                                            <div class="progress-bar" role="progressbar" style="width: @percentage%"></div>
+                                        </div>
+                                        <span class="ms-2 text-muted">@count</span>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info mt-5">
+            <i class="bi bi-info-circle"></i> No reviews yet. Be the first to review this product!
+        </div>
+    }
+</div>
